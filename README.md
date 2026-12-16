@@ -1294,7 +1294,7 @@ Description: SSL certificates of the application gateway resource. For default l
 
 AzAPI keeps a SHA-256 hash of the certificate secrets in private state, so changes to `data` or `password` still reach Azure. Use `key_vault_secret_id` to avoid passing certificate secrets through Terraform.
 
-When you upgrade from a module version that stored these values in `body`, the first plan can show the old values as removed, and earlier state versions still contain them.
+When you upgrade from a module version that stored these values in `body`, the first plan can show the old values as removed, and earlier state versions still contain them. To remove every certificate in that same apply, set `ssl_certificates = []` rather than `null`. With `null`, AzAPI keeps the previous `body`, including the old values, in state.
 
 Type:
 
