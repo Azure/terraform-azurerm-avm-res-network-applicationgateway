@@ -19,11 +19,10 @@ resource "azapi_resource" "this" {
   ]
   retry                     = var.retry
   schema_validation_enabled = true
-  sensitive_body            = local.resource_sensitive_body
-  sensitive_body_version = local.ssl_certificate_secrets_present ? {
-    "properties.sslCertificates" = nonsensitive(sha256(jsonencode(local.resource_sensitive_body.properties.sslCertificates)))
-  } : null
-  tags = var.tags
+  # Leave sensitive_body_version unset. When its value is unchanged, AzAPI (v2.12 to v2.14) sends sslCertificates as []
+  # and removes every certificate. Without it, AzAPI sends the full sensitive_body on each update and hashes it in private state.
+  sensitive_body = local.resource_sensitive_body
+  tags           = var.tags
 
   dynamic "identity" {
     for_each = local.managed_identities.system_assigned_user_assigned
