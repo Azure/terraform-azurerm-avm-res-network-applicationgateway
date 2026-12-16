@@ -21,9 +21,10 @@ run "omitted_certificates_remain_null" {
   assert {
     condition = (
       azapi_resource.this.body.properties.sslCertificates == null &&
-      local.resource_sensitive_body.properties.sslCertificates == null
+      local.resource_sensitive_body == null &&
+      azapi_resource.this.sensitive_body_version == null
     )
-    error_message = "Omitted certificates must remain null in both request bodies."
+    error_message = "Omitted certificates must not produce a sensitive body or version."
   }
 }
 
@@ -37,9 +38,50 @@ run "empty_certificates_remain_empty" {
   assert {
     condition = (
       length(azapi_resource.this.body.properties.sslCertificates) == 0 &&
-      length(local.resource_sensitive_body.properties.sslCertificates) == 0
+      local.resource_sensitive_body == null &&
+      azapi_resource.this.sensitive_body_version == null
     )
-    error_message = "An explicitly empty certificate list must remain empty in both request bodies."
+    error_message = "An explicitly empty certificate list must remain empty without a sensitive body or version."
+  }
+}
+
+run "key_vault_certificates_have_no_sensitive_body" {
+  command = apply
+
+  variables {
+    ssl_certificates = [{
+      name                = "key-vault"
+      key_vault_secret_id = "https://example.vault.azure.net/secrets/certificate"
+    }]
+  }
+
+  assert {
+    condition = (
+      azapi_resource.this.body.properties.sslCertificates[0].properties.keyVaultSecretId == "https://example.vault.azure.net/secrets/certificate" &&
+      local.resource_sensitive_body == null &&
+      azapi_resource.this.sensitive_body_version == null
+    )
+    error_message = "Key Vault certificates carry no secrets, so they must not produce a sensitive body or version."
+  }
+}
+
+run "sensitive_certificate_inputs_are_accepted" {
+  command = plan
+
+  variables {
+    ssl_certificates = [{
+      name     = "uploaded"
+      data     = sensitive("test-certificate-data")
+      password = sensitive("test-only-password")
+    }]
+  }
+
+  assert {
+    condition = (
+      !issensitive(azapi_resource.this.sensitive_body_version) &&
+      azapi_resource.this.sensitive_body_version["properties.sslCertificates"] == nonsensitive(sha256(jsonencode(local.resource_sensitive_body.properties.sslCertificates)))
+    )
+    error_message = "Sensitive certificate inputs must produce a non-sensitive change fingerprint."
   }
 }
 

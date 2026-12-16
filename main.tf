@@ -20,10 +20,10 @@ resource "azapi_resource" "this" {
   retry                     = var.retry
   schema_validation_enabled = true
   sensitive_body            = local.resource_sensitive_body
-  sensitive_body_version    = {
+  sensitive_body_version = local.ssl_certificate_secrets_present ? {
     "properties.sslCertificates" = nonsensitive(sha256(jsonencode(local.resource_sensitive_body.properties.sslCertificates)))
-  }
-  tags                      = var.tags
+  } : null
+  tags = var.tags
 
   dynamic "identity" {
     for_each = local.managed_identities.system_assigned_user_assigned

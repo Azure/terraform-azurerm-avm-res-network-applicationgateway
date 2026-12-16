@@ -406,9 +406,11 @@ locals {
     }
     zones = var.zones == null ? null : [for item in var.zones : item]
   }
-  resource_sensitive_body = {
+  # Null unless an uploaded certificate needs secrets, so other configurations plan no sensitive_body change.
+  # The full list keeps the same length and order as body.properties.sslCertificates for AzAPI's merge.
+  resource_sensitive_body = local.ssl_certificate_secrets_present ? {
     properties = {
-      sslCertificates = local.normalized_appgateway_components.ssl_certificates == null ? null : [for item in local.normalized_appgateway_components.ssl_certificates : item == null ? null : {
+      sslCertificates = [for item in local.normalized_appgateway_components.ssl_certificates : item == null ? null : {
         name = item.name
         properties = item.properties == null ? null : {
           data     = item.properties.data
@@ -416,6 +418,10 @@ locals {
         }
       }]
     }
-  }
+  } : null
   role_definition_resource_substring = "/providers/Microsoft.Authorization/roleDefinitions"
+  ssl_certificate_secrets_present = nonsensitive(local.normalized_appgateway_components.ssl_certificates == null ? false : anytrue([
+    for item in local.normalized_appgateway_components.ssl_certificates :
+    item == null ? false : item.properties == null ? false : item.properties.data != null || item.properties.password != null
+  ]))
 }

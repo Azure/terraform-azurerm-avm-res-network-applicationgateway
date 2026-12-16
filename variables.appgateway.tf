@@ -588,6 +588,11 @@ variable "ssl_certificates" {
   default     = null
   description = <<DESCRIPTION
 SSL certificates of the application gateway resource. For default limits, see [Application Gateway limits](https://docs.microsoft.com/azure/azure-subscription-service-limits#application-gateway-limits).
+
+- `data` - Base64-encoded PFX certificate data. Sent through the write-only AzAPI `sensitive_body`, so it is not stored in the Terraform state `body` or shown in plans.
+- `password` - Password for the PFX certificate data. Handled the same way as `data`.
+
+When any certificate sets `data` or `password`, a SHA-256 fingerprint of the certificate names, data, and passwords is stored in `sensitive_body_version` so changes still reach Azure. Use `key_vault_secret_id` to avoid passing certificate secrets through Terraform.
 DESCRIPTION
 }
 
