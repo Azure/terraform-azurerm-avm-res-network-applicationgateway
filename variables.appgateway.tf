@@ -588,6 +588,13 @@ variable "ssl_certificates" {
   default     = null
   description = <<DESCRIPTION
 SSL certificates of the application gateway resource. For default limits, see [Application Gateway limits](https://docs.microsoft.com/azure/azure-subscription-service-limits#application-gateway-limits).
+
+- `data` - Base64-encoded PFX certificate data. Sent through the write-only AzAPI `sensitive_body`, so it is not stored in the Terraform state `body`.
+- `password` - Password for the PFX certificate data. Handled the same way as `data`.
+
+AzAPI keeps a SHA-256 hash of the certificate secrets in private state, so changes to `data` or `password` still reach Azure. Use `key_vault_secret_id` to avoid passing certificate secrets through Terraform.
+
+When you upgrade from a module version that stored these values in `body`, the first plan can show the old values as removed, and earlier state versions still contain them. To remove every certificate in that same apply, set `ssl_certificates = []` rather than `null`. With `null`, AzAPI keeps the previous `body`, including the old values, in state.
 DESCRIPTION
 }
 
