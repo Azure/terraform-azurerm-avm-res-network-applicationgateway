@@ -2,11 +2,6 @@
 # The fixture's location default can be overridden with TF_VAR_location.
 provider "azapi" {}
 
-# Required by the module's existing AzureRM support-resource declarations only.
-provider "azurerm" {
-  features {}
-}
-
 provider "random" {}
 
 

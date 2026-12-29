@@ -35,7 +35,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
 mock_provider "random" {}
 
 run "integration_subnet_has_application_gateway_nsg" {

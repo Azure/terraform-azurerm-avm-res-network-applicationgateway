@@ -1,11 +1,5 @@
 provider "azapi" {}
 
-# The module still requires AzureRM for its existing support-resource declarations.
-provider "azurerm" {
-  resource_provider_registrations = "none"
-  features {}
-}
-
 provider "random" {}
 
 data "azapi_client_config" "current" {}

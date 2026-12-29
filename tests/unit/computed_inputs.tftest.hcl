@@ -5,7 +5,6 @@ mock_provider "azapi" {
     }
   }
 }
-mock_provider "azurerm" {}
 mock_provider "random" {}
 
 run "plans_with_upstream_computed_parent_and_names" {

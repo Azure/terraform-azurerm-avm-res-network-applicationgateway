@@ -5,7 +5,6 @@ mock_provider "azapi" {
     }
   }
 }
-mock_provider "azurerm" {}
 mock_provider "random" {}
 
 run "classifies_scalar_references_and_preserves_rendering" {

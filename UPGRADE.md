@@ -1,5 +1,87 @@
 # Upgrading the Application Gateway module
 
+## Extension-resource AzAPI migration
+
+The candidate migrates the remaining lock, role-assignment and diagnostic-setting
+resources without extracting them into new submodules. It removes the reusable
+module's AzureRM requirement and adds `hashicorp/random ~> 3.6` and the pinned
+`Azure/avm-utl-interfaces/azure` utility `0.10.2`. Utility telemetry is disabled;
+the module's existing `enable_telemetry` behavior is unchanged.
+
+| Released address | Candidate address |
+| --- | --- |
+| `azurerm_management_lock.this[0]` | `azapi_resource.lock[0]` |
+| `azurerm_role_assignment.this["key"]` | `azapi_resource.role_assignments["key"]` |
+| `azurerm_monitor_diagnostic_setting.this["key"]` | `azapi_resource.diagnostic_settings["key"]` |
+
+Module-owned `moved` blocks cover the collections, including consumers nested
+inside other modules. Keep existing map keys, lock kind/name, principals, roles
+and diagnostic names/destinations unchanged during the first upgrade. No routine
+consumer-generated imports or imperative state edits are prescribed.
+
+Lock defaults remain `lock-${kind}` with the same kind-specific notes. Role
+assignments retain their adopted AzureRM GUID through a narrow name ignore;
+subsequent immutable selector changes rotate the generated replacement GUID.
+Replacement selectors use configured inputs rather than deferred role lookup
+results. Role names resolve case-insensitively at the gateway's actual scope;
+subscription qualification uses `parent_id`, not the provider's default
+subscription. Previously ignored role-assignment `description` remains ignored.
+
+Diagnostic inputs remain `log_categories`, `log_groups` and `metric_categories`.
+The internal adapter uses the canonical v2 utility input without adopting its
+breaking public `logs`/`metrics` schema or empty defaults. This is an intentional
+compatibility deviation: `allLogs`, `AllMetrics`, `Dedicated`, explicit empty
+sets and `diag-${var.name}` are retained. The adapter does not introduce a
+retention-policy setting. Existing settings with custom retention require
+separate plan/readback verification. Multiple settings still need explicit
+distinct names; unnamed entries retain the historical shared default.
+
+### Upgrade procedure and evidence limits
+
+Terraform `>= 1.12, < 2.0` and AzAPI `~> 2.12` are required. AzAPI 2.12 includes
+provider-defined AzureRM moves and diagnostic composite-ID conversion.
+The supported-baseline verification target is released `0.6.0`, source commit
+`f5961205a9046adc86ea1c85cc490c19e462ecbd`; it is not sufficient to test only
+the current development branch.
+
+This local candidate has **not been applied to Azure or tested against an applied
+released state**. Neither GUID preservation nor no-replacement nested migration
+is claimed proven. Required follow-up, in a separately approved isolated scope:
+
+1. Successfully apply released `0.6.0`, retain its providers and back up state.
+2. Record gateway/extension IDs, assignment GUIDs, lock notes and diagnostics.
+3. Switch the same nested consumer/state to the exact candidate; initialize and
+   inspect a saved plan. Explain moves and newly introduced UUID state, and stop
+   on any unintended deletion/replacement or lost relationship.
+4. Apply only the inspected plan, verify independent Azure readbacks, then require
+   two normal refreshed no-change plans for diagnostics/default normalization.
+5. Test mutations, selective replacement and normal teardown separately.
+
+Keep the AzureRM provider available for old state while reviewing/applying the
+first migration. Remove unused consumer provider configuration only after state
+conversion, and only if no other resource requires it. Other modules and older
+examples may still need AzureRM. Historical `/azurerm` Registry identifiers and
+the gateway migration block remain valid.
+
+Cross-tenant AzureRM assignment IDs carrying a `|tenant` suffix are an
+**unverified exception**, not covered by the standard ARM-ID move claim. Stop
+and obtain a separately verified adoption path; do not strip state IDs blindly.
+
+### Locks and rollback
+
+The lock is created after protected extensions and removed before their full
+teardown. This graph is not proof of propagation timing, parent replacement or
+selective replacement under an unchanged lock. `CanNotDelete` can block selective
+RBAC deletion and `ReadOnly` can block migration/update PUTs. Plan separately
+approved staged unlock/change/relock operations where required; this module does
+not automatically remove a lock during an update.
+
+Fresh E2E, full destroy, parent replacement, selective locked replacement,
+ReadOnly handling and diagnostic collection persistence remain untested.
+Do not treat mocked tests or a successful apply as persistence/cleanup proof.
+Reverting code does not reverse provider state conversion; rollback needs a
+protected state backup and a reviewed recovery plan, and is not proven here.
+
 ## Flat component inputs (breaking change)
 
 The consumer-facing `properties` envelopes have been removed from gateway
