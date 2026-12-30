@@ -34,9 +34,12 @@ Diagnostic inputs remain `log_categories`, `log_groups` and `metric_categories`.
 The internal adapter uses the canonical v2 utility input without adopting its
 breaking public `logs`/`metrics` schema or empty defaults. This is an intentional
 compatibility deviation: `allLogs`, `AllMetrics`, `Dedicated`, explicit empty
-sets and `diag-${var.name}` are retained. The adapter does not introduce a
-retention-policy setting. Existing settings with custom retention require
-separate plan/readback verification. Multiple settings still need explicit
+sets and `diag-${var.name}` are retained. The adapter sends the v2 utility's
+disabled `retentionPolicy` default (`enabled = false`, `days = 0`) for each
+configured log and metric entry, matching Azure's readback for the released
+module's defaults. This does not control retention in destination workspaces,
+tables, or storage accounts. Review any legacy non-default policy values in
+the migration plan before applying. Multiple settings still need explicit
 distinct names; unnamed entries retain the historical shared default.
 
 ### Upgrade procedure and evidence limits

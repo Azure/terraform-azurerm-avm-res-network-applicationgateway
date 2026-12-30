@@ -102,9 +102,10 @@ run "legacy_defaults_and_gateway_scope" {
       azapi_resource.diagnostic_settings["primary"].body.properties.logs[0].enabled &&
       azapi_resource.diagnostic_settings["primary"].body.properties.metrics[0].category == "AllMetrics" &&
       azapi_resource.diagnostic_settings["primary"].body.properties.metrics[0].enabled &&
-      !can(azapi_resource.diagnostic_settings["primary"].body.properties.logs[0].retentionPolicy)
+      azapi_resource.diagnostic_settings["primary"].body.properties.logs[0].retentionPolicy == { days = 0, enabled = false } &&
+      azapi_resource.diagnostic_settings["primary"].body.properties.metrics[0].retentionPolicy == { days = 0, enabled = false }
     )
-    error_message = "The internal v2 adapter must retain legacy logging defaults without introducing retention policies."
+    error_message = "The internal v2 adapter must retain legacy routing defaults and send Azure's disabled retention defaults."
   }
 }
 

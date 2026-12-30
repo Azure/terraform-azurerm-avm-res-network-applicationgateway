@@ -15,16 +15,8 @@ locals {
       name = setting.name
       body = {
         properties = merge(setting.body.properties, {
-          # Retention is not part of the released interface; omit rather than reset it.
-          logs = [for entry in coalesce(setting.body.properties.logs, []) : {
-            category      = entry.category
-            categoryGroup = entry.categoryGroup
-            enabled       = entry.enabled
-          }]
-          metrics = [for entry in coalesce(setting.body.properties.metrics, []) : {
-            category = entry.category
-            enabled  = entry.enabled
-          }]
+          logs    = coalesce(setting.body.properties.logs, [])
+          metrics = coalesce(setting.body.properties.metrics, [])
         })
       }
     }

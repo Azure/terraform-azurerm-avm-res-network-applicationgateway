@@ -406,19 +406,21 @@ locals {
     }
     zones = var.zones == null ? null : [for item in var.zones : item]
   }
-  # Null unless an uploaded certificate needs secrets, so other configurations plan no sensitive_body change.
+  # An empty tuple makes one() return an untyped null, matching the omitted write-only argument.
   # The full list keeps the same length and order as body.properties.sslCertificates for AzAPI's merge.
-  resource_sensitive_body = local.ssl_certificate_secrets_present ? {
-    properties = {
-      sslCertificates = [for item in local.normalized_appgateway_components.ssl_certificates : item == null ? null : {
-        name = item.name
-        properties = item.properties == null ? null : {
-          data     = item.properties.data
-          password = item.properties.password
-        }
-      }]
-    }
-  } : null
+  resource_sensitive_body = one([
+    for present in [local.ssl_certificate_secrets_present] : {
+      properties = {
+        sslCertificates = [for item in local.normalized_appgateway_components.ssl_certificates : item == null ? null : {
+          name = item.name
+          properties = item.properties == null ? null : {
+            data     = item.properties.data
+            password = item.properties.password
+          }
+        }]
+      }
+    } if present
+  ])
   role_definition_resource_substring = "/providers/Microsoft.Authorization/roleDefinitions"
   ssl_certificate_secrets_present = nonsensitive(local.normalized_appgateway_components.ssl_certificates == null ? false : anytrue([
     for item in local.normalized_appgateway_components.ssl_certificates :
