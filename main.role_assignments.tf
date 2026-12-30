@@ -1,7 +1,7 @@
 data "azapi_resource_list" "role_definitions" {
   count = local.role_definition_lookup_enabled ? 1 : 0
 
-  parent_id = azapi_resource.this.id
+  parent_id = var.parent_id
   type      = var.resource_types.authorization_role_definitions
   response_export_values = {
     results = "value[].{id: id, role_name: properties.roleName}"
@@ -45,7 +45,7 @@ resource "azapi_resource" "role_assignments" {
 
     precondition {
       condition     = length(local.role_definition_matches[each.key]) == 1
-      error_message = "Each role definition name must resolve case-insensitively to exactly one assignable role at the gateway scope. Supply a role definition resource ID if the name is missing or ambiguous."
+      error_message = "Each role definition name must resolve case-insensitively to exactly one assignable role at the parent resource group scope. Supply a role definition resource ID if the name is missing or ambiguous."
     }
   }
 }

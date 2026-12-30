@@ -23,8 +23,11 @@ Lock defaults remain `lock-${kind}` with the same kind-specific notes. Role
 assignments retain their adopted AzureRM GUID through a narrow name ignore;
 subsequent immutable selector changes rotate the generated replacement GUID.
 Replacement selectors use configured inputs rather than deferred role lookup
-results. Role names resolve case-insensitively at the gateway's actual scope;
-subscription qualification uses `parent_id`, not the provider's default
+results. Role names resolve case-insensitively at the parent resource group
+(`parent_id`), without waiting for a pending gateway update when that input is
+known. Supply an explicit role definition ID for a role not visible by name at
+the resource group. The assignment itself still targets the managed gateway.
+Subscription qualification uses `parent_id`, not the provider's default
 subscription. Previously ignored role-assignment `description` remains ignored.
 
 Diagnostic inputs remain `log_categories`, `log_groups` and `metric_categories`.

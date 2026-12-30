@@ -5,6 +5,7 @@ mock_provider "azapi" {
     }
   }
   mock_data "azapi_resource_list" {
+    override_during = plan
     defaults = {
       output = {
         results = [{
@@ -28,6 +29,27 @@ variables {
   location         = "westus2"
   name             = "gateway"
   parent_id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg"
+}
+
+run "named_role_resolves_before_gateway_creation" {
+  command = plan
+
+  variables {
+    role_assignments = {
+      reader = {
+        principal_id               = "00000000-0000-0000-0000-000000000001"
+        role_definition_id_or_name = "Reader"
+      }
+    }
+  }
+
+  assert {
+    condition = (
+      data.azapi_resource_list.role_definitions[0].parent_id == var.parent_id &&
+      azapi_resource.role_assignments["reader"].body.properties.roleDefinitionId == "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
+    )
+    error_message = "The named role must resolve at the parent resource group scope before the gateway ID is available from Azure."
+  }
 }
 
 run "legacy_defaults_and_gateway_scope" {
