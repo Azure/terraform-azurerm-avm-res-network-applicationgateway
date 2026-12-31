@@ -46,22 +46,28 @@ distinct names; unnamed entries retain the historical shared default.
 
 Terraform `>= 1.12, < 2.0` and AzAPI `~> 2.12` are required. AzAPI 2.12 includes
 provider-defined AzureRM moves and diagnostic composite-ID conversion.
-The supported-baseline verification target is released `0.6.0`, source commit
-`f5961205a9046adc86ea1c85cc490c19e462ecbd`; it is not sufficient to test only
-the current development branch.
+The same-state migration from Registry release `0.6.0` (source
+`f5961205a9046adc86ea1c85cc490c19e462ecbd`) to
+`05f5e2846670148d3ca29fb8ed788391b771cdc1` passed in an isolated Azure fixture
+with a `CanNotDelete` lock, a named Reader assignment, and Dedicated Log
+Analytics diagnostics. Terraform moved three bindings, added two local UUIDs,
+and updated the three extensions in place without replacing or deleting Azure
+resources. No gateway PUT was sent. Azure readbacks confirmed preserved IDs
+and configuration, including the role assignment GUID and disabled zero-day
+diagnostic policies. Two refreshed plans showed no changes. Normal teardown
+removed the test resource group and emptied Terraform state; the workspace
+was soft-deleted, not purged.
 
-This local candidate has **not been applied to Azure or tested against an applied
-released state**. Neither GUID preservation nor no-replacement nested migration
-is claimed proven. Required follow-up, in a separately approved isolated scope:
+When upgrading an existing deployment:
 
-1. Successfully apply released `0.6.0`, retain its providers and back up state.
-2. Record gateway/extension IDs, assignment GUIDs, lock notes and diagnostics.
-3. Switch the same nested consumer/state to the exact candidate; initialize and
-   inspect a saved plan. Explain moves and newly introduced UUID state, and stop
-   on any unintended deletion/replacement or lost relationship.
-4. Apply only the inspected plan, verify independent Azure readbacks, then require
-   two normal refreshed no-change plans for diagnostics/default normalization.
-5. Test mutations, selective replacement and normal teardown separately.
+1. Back up state securely and record gateway and extension IDs, the assignment
+   GUIDs, lock settings, and diagnostic destinations. Review any existing drift.
+2. Update the module source or version in the same consumer and state. Keep
+   existing resource keys and settings, initialize, and inspect a saved plan.
+   Account for the moves and local UUIDs. Stop on any unintended deletion,
+   replacement, or loss of a relationship.
+3. Apply only the inspected plan, verify the Azure resources and their settings,
+   and confirm the refreshed plan shows no unexpected changes.
 
 Keep the AzureRM provider available for old state while reviewing/applying the
 first migration. Remove unused consumer provider configuration only after state
@@ -82,9 +88,9 @@ RBAC deletion and `ReadOnly` can block migration/update PUTs. Plan separately
 approved staged unlock/change/relock operations where required; this module does
 not automatically remove a lock during an update.
 
-Fresh E2E, full destroy, parent replacement, selective locked replacement,
-ReadOnly handling and diagnostic collection persistence remain untested.
-Do not treat mocked tests or a successful apply as persistence/cleanup proof.
+Normal destroy was verified only for the migrated fixture above. A fresh
+deployment, parent replacement, selective replacement under an unchanged lock,
+ReadOnly handling, and diagnostic collection mutations remain unverified.
 Reverting code does not reverse provider state conversion; rollback needs a
 protected state backup and a reviewed recovery plan, and is not proven here.
 
