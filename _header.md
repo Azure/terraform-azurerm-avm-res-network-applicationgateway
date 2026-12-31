@@ -3,6 +3,17 @@
 
 This module deploys an Azure Application Gateway using the [AzAPI provider](https://registry.terraform.io/providers/Azure/azapi/latest), with flat Terraform component inputs, an internal ARM-shaped request mapping, and `list_unique_id_property` support for clean plans on shared gateways.
 
+The reusable module also owns locks, role assignments and diagnostic settings
+through AzAPI and the AVM interfaces utility. It no longer requires the AzureRM
+provider. Most older examples still use AzureRM for their separate supporting
+infrastructure; those example dependencies are not dependencies of this module.
+
+The existing diagnostic category-set inputs and `allLogs`/`AllMetrics` defaults
+are intentionally retained as a compatibility deviation from the current public
+v2 schema, with an internal v2 adapter. See
+[extension-resource migration](UPGRADE.md#extension-resource-azapi-migration)
+for state moves, lock limitations and outstanding Azure verification.
+
 > [!IMPORTANT]
 > As the overall AVM framework is not GA (generally available) yet - the CI framework and test automation is not fully functional and implemented across all supported languages yet - breaking changes are expected, and additional customer feedback is yet to be gathered and incorporated. Hence, modules **MUST NOT** be published at version `1.0.0` or higher at this time.
 >
@@ -60,7 +71,8 @@ This module has been rewritten from `azurerm_application_gateway` to `azapi_reso
 |---|---|
 | Terraform | `>= 1.12, < 2.0` |
 | AzAPI provider | `~> 2.12` |
-| azurerm provider | `>= 3.117, < 5.0` |
+| random provider | `~> 3.6` |
+| AVM interfaces utility | `0.10.2` |
 
 For the full migration guide including variable mapping and code examples, see [UPGRADE.md](UPGRADE.md).
 

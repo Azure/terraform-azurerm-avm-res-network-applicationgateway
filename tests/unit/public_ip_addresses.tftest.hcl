@@ -24,7 +24,6 @@ mock_provider "azapi" {
 }
 
 # The module still declares AzureRM for its legacy support resources.
-mock_provider "azurerm" {}
 
 mock_provider "random" {}
 
@@ -534,8 +533,7 @@ run "outputs_tolerate_imported_state_without_exports" {
   # Fresh state with bare mocks: no configured export keys, as after terraform import.
   state_key = "imported_public_ip"
   providers = {
-    azapi   = azapi.without_exports
-    azurerm = azurerm
+    azapi = azapi.without_exports
 
 
   }

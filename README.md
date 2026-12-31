@@ -5,6 +5,17 @@
 
 This module deploys an Azure Application Gateway using the [AzAPI provider](https://registry.terraform.io/providers/Azure/azapi/latest), with flat Terraform component inputs, an internal ARM-shaped request mapping, and `list_unique_id_property` support for clean plans on shared gateways.
 
+The reusable module also owns locks, role assignments and diagnostic settings
+through AzAPI and the AVM interfaces utility. It no longer requires the AzureRM
+provider. Most older examples still use AzureRM for their separate supporting
+infrastructure; those example dependencies are not dependencies of this module.
+
+The existing diagnostic category-set inputs and `allLogs`/`AllMetrics` defaults
+are intentionally retained as a compatibility deviation from the current public
+v2 schema, with an internal v2 adapter. See
+[extension-resource migration](UPGRADE.md#extension-resource-azapi-migration)
+for state moves, lock limitations and outstanding Azure verification.
+
 > [!IMPORTANT]
 > As the overall AVM framework is not GA (generally available) yet - the CI framework and test automation is not fully functional and implemented across all supported languages yet - breaking changes are expected, and additional customer feedback is yet to be gathered and incorporated. Hence, modules **MUST NOT** be published at version `1.0.0` or higher at this time.
 >
@@ -62,7 +73,8 @@ This module has been rewritten from `azurerm_application_gateway` to `azapi_reso
 |---|---|
 | Terraform | `>= 1.12, < 2.0` |
 | AzAPI provider | `~> 2.12` |
-| azurerm provider | `>= 3.117, < 5.0` |
+| random provider | `~> 3.6` |
+| AVM interfaces utility | `0.10.2` |
 
 For the full migration guide including variable mapping and code examples, see [UPGRADE.md](UPGRADE.md).
 
@@ -331,20 +343,22 @@ The following requirements are needed by this module:
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
 
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (>= 3.117, < 5.0)
+- <a name="requirement_random"></a> [random](#requirement\_random) (~> 3.6)
 
 ## Resources
 
 The following resources are used by this module:
 
+- [azapi_resource.diagnostic_settings](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
+- [azapi_resource.lock](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [azapi_resource.public_ip_addresses](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
+- [azapi_resource.role_assignments](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [azapi_resource.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [azapi_resource.this](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
-- [azurerm_management_lock.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/management_lock) (resource)
-- [azurerm_monitor_diagnostic_setting.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting) (resource)
-- [azurerm_role_assignment.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) (resource)
+- [random_uuid.role_assignment_name](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/uuid) (resource)
 - [terraform_data.telemetry](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) (resource)
 - [azapi_client_config.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) (data source)
+- [azapi_resource_list.role_definitions](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource_list) (data source)
 
 <!-- markdownlint-disable MD013 -->
 ## Required Inputs
@@ -537,7 +551,7 @@ Default: `null`
 
 ### <a name="input_diagnostic_settings"></a> [diagnostic\_settings](#input\_diagnostic\_settings)
 
-Description: A map of diagnostic settings to create on the Key Vault. The map key is deliberately arbitrary to avoid issues where map keys maybe unknown at plan time.
+Description: A map of diagnostic settings to create on the Application Gateway. The legacy category-set inputs and defaults are retained for compatibility and adapted internally to the AVM diagnostic-settings v2 interface. The map key is deliberately arbitrary to avoid issues where map keys maybe unknown at plan time.
 
 - `name` - (Optional) The name of the diagnostic setting. One will be generated if not set, however this will not be unique if you want to create multiple diagnostic setting resources.
 - `log_categories` - (Optional) A set of log categories to send to the log analytics workspace. Defaults to `[]`.
@@ -757,13 +771,19 @@ Description: Body-relative dot-notation paths to ignore. Ignored configuration i
 
 - `network_application_gateways` - Paths ignored on the Application Gateway.
 - `network_public_ip_addresses` - Paths ignored on each module-managed public IP.
+- `authorization_locks` - Paths ignored on the management lock.
+- `authorization_role_assignments` - Paths ignored on role assignments.
+- `insights_diagnostic_settings` - Paths ignored on diagnostic settings.
 
 Type:
 
 ```hcl
 object({
-    network_application_gateways = optional(list(string), [])
-    network_public_ip_addresses  = optional(list(string), [])
+    authorization_locks            = optional(list(string), [])
+    authorization_role_assignments = optional(list(string), [])
+    insights_diagnostic_settings   = optional(list(string), [])
+    network_application_gateways   = optional(list(string), [])
+    network_public_ip_addresses    = optional(list(string), [])
   })
 ```
 
@@ -1124,13 +1144,21 @@ Description: AzAPI resource types and API versions. Override only where the sele
 
 - `network_application_gateways` - Resource type and API version for the Application Gateway.
 - `network_public_ip_addresses` - Resource type and API version for module-managed public IPs.
+- `authorization_locks` - Resource type and API version for management locks.
+- `authorization_role_assignments` - Resource type and API version for role assignments.
+- `authorization_role_definitions` - Resource type and API version for role-name lookup.
+- `insights_diagnostic_settings` - Resource type and API version for diagnostic settings (the API is preview-only).
 
 Type:
 
 ```hcl
 object({
-    network_application_gateways = optional(string, "Microsoft.Network/applicationGateways@2025-03-01")
-    network_public_ip_addresses  = optional(string, "Microsoft.Network/publicIPAddresses@2025-03-01")
+    authorization_locks            = optional(string, "Microsoft.Authorization/locks@2020-05-01")
+    authorization_role_assignments = optional(string, "Microsoft.Authorization/roleAssignments@2022-04-01")
+    authorization_role_definitions = optional(string, "Microsoft.Authorization/roleDefinitions@2022-04-01")
+    insights_diagnostic_settings   = optional(string, "Microsoft.Insights/diagnosticSettings@2021-05-01-preview")
+    network_application_gateways   = optional(string, "Microsoft.Network/applicationGateways@2025-03-01")
+    network_public_ip_addresses    = optional(string, "Microsoft.Network/publicIPAddresses@2025-03-01")
   })
 ```
 
@@ -1138,7 +1166,7 @@ Default: `{}`
 
 ### <a name="input_retry"></a> [retry](#input\_retry)
 
-Description: Retry configuration applied to the Application Gateway and module-managed public IPs. Defaults to the provider's retry behavior.
+Description: Retry configuration applied to the Application Gateway, module-managed public IPs and extension resources. Defaults to the provider's retry behavior.
 
 - `error_message_regex` - Error patterns eligible for retry.
 - `interval_seconds` - Initial retry interval.
@@ -1213,7 +1241,7 @@ Description: A map of role assignments to create on this resource. The map key i
 
 - `role_definition_id_or_name` - The ID or name of the role definition to assign to the principal.
 - `principal_id` - The ID of the principal to assign the role to.
-- `description` - The description of the role assignment.
+- `description` - Accepted for compatibility, but not applied, matching the released AzureRM implementation.
 - `skip_service_principal_aad_check` - If set to true, skips the Azure Active Directory check for the service principal in the tenant. Defaults to false.
 - `condition` - The condition which will be used to scope the role assignment.
 - `condition_version` - The version of the condition syntax. Valid values are '2.0'.
@@ -1369,7 +1397,7 @@ Default: `null`
 
 ### <a name="input_timeouts"></a> [timeouts](#input\_timeouts)
 
-Description: Per-operation timeouts applied to the Application Gateway and module-managed public IPs. Omitted values use provider defaults.
+Description: Per-operation timeouts applied to the Application Gateway, module-managed public IPs and extension resources. Omitted values use provider defaults.
 
 - `create` - Creation timeout, as a Go duration such as `1h`.
 - `read` - Read timeout.
@@ -1572,7 +1600,13 @@ Description: Resource type.
 
 ## Modules
 
-No modules.
+The following Modules are called:
+
+### <a name="module_avm_interfaces"></a> [avm\_interfaces](#module\_avm\_interfaces)
+
+Source: Azure/avm-utl-interfaces/azure
+
+Version: 0.10.2
 
 <!-- markdownlint-disable-next-line MD041 -->
 ## Data Collection

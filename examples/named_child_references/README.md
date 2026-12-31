@@ -41,12 +41,6 @@ is available in the policy version used by authoring.
 ```hcl
 provider "azapi" {}
 
-# The module still requires AzureRM for its existing support-resource declarations.
-provider "azurerm" {
-  resource_provider_registrations = "none"
-  features {}
-}
-
 provider "random" {}
 
 data "azapi_client_config" "current" {}
@@ -235,8 +229,6 @@ The following requirements are needed by this module:
 - <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.12, < 2.0)
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
-
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.0)
 
 - <a name="requirement_random"></a> [random](#requirement\_random) (~> 3.5)
 

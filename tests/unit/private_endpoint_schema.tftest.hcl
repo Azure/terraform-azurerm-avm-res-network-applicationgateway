@@ -5,7 +5,6 @@ mock_provider "azapi" {
     }
   }
 }
-mock_provider "azurerm" {}
 mock_provider "random" {}
 
 variables {
@@ -72,9 +71,9 @@ run "retains_current_optional_schema_fields" {
 
   assert {
     condition = (
-      length(azurerm_management_lock.this) == 0 &&
-      length(azurerm_role_assignment.this) == 0 &&
-      length(azurerm_monitor_diagnostic_setting.this) == 0 &&
+      length(azapi_resource.lock) == 0 &&
+      length(azapi_resource.role_assignments) == 0 &&
+      length(azapi_resource.diagnostic_settings) == 0 &&
       azapi_resource.this.body.properties.privateLinkConfigurations == null
     )
     error_message = "This schema-only change must not alter existing deployment behavior or confuse endpoints with gateway-side Private Link configuration."
